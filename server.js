@@ -1,6 +1,6 @@
 const express = require('express');
 const cors = require('cors');
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys');
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require('@whiskeysockets/baileys');
 const pino = require('pino');
 const QRCode = require('qrcode');
 const path = require('path');
@@ -26,12 +26,13 @@ async function initWhatsAppSession() {
         }
 
         const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+        const { version } = await fetchLatestBaileysVersion();
 
         connectionStatus = 'CONNECTING';
 
         waSocket = makeWASocket({
+            version,
             auth: state,
-            printQRInTerminal: true,
             logger: pino({ level: 'silent' }),
             browser: ['Vinnar Portal', 'Chrome', '1.0.0']
         });
@@ -50,10 +51,11 @@ async function initWhatsAppSession() {
             }
 
             if (connection === 'close') {
-                const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
+                const statusCode = lastDisconnect?.error?.output?.statusCode;
+                const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
                 connectionStatus = 'DISCONNECTED';
                 currentQRDataUrl = null;
-                console.log('WhatsApp connection closed. Should reconnect:', shouldReconnect);
+                console.log('WhatsApp connection closed. Status:', statusCode, 'Should reconnect:', shouldReconnect, lastDisconnect?.error?.message || '');
 
                 if (shouldReconnect && reconnectAttempts < 10) {
                     reconnectAttempts++;
@@ -213,4 +215,3 @@ app.listen(PORT, () => {
     console.log(`WhatsApp Gateway Microservice running on port ${PORT}`);
     initWhatsAppSession();
 });
-
