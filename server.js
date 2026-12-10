@@ -13,6 +13,14 @@ app.use(express.json());
 const PORT = process.env.PORT || 4000;
 const AUTH_DIR = path.join(__dirname, 'auth_info_baileys');
 
+// Prevent Baileys keep-alive timeouts (408) from crashing the Node process
+process.on('unhandledRejection', (err) => {
+    console.error('Unhandled Rejection (kept alive):', err?.message || err);
+});
+process.on('uncaughtException', (err) => {
+    console.error('Uncaught Exception (kept alive):', err?.message || err);
+});
+
 let waSocket = null;
 let currentQRDataUrl = null;
 let connectionStatus = 'DISCONNECTED'; // 'DISCONNECTED' | 'SCAN_QR' | 'CONNECTING' | 'CONNECTED'
